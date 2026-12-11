@@ -68,6 +68,14 @@ The firmware uses HTTP for a local demonstration. Do not expose this server dire
 
 The default sample interval is one minute. Change `SAMPLE_INTERVAL_MS` in the firmware for faster bench tests, then restore it to 60000 for normal logging.
 
+## Run the API checks
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions runs the same checks on pushes and pull requests.
+
 ## API
 
 - `GET /api/health` checks that the service responds.
