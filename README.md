@@ -11,6 +11,16 @@ An ESP32 and DHT22 logger that records readings to flash while Wi-Fi is unavaila
 - Stores records in SQLite with a unique reading ID
 - Shows recent readings and latest values in a browser dashboard
 
+## Start with Docker
+
+With Docker Compose installed, run:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8000`. SQLite data persists in the `sensor-data` volume. Stop the service with `Ctrl+C`.
+
 ## Run the dashboard
 
 Use Python 3.10 or newer.
