@@ -1,0 +1,11 @@
+services:
+  sensor-logger:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - sensor-data:/data
+    restart: unless-stopped
+
+volumes:
+  sensor-data:
