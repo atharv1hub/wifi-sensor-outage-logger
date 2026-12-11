@@ -11,6 +11,10 @@ An ESP32 and DHT22 logger that records readings to flash while Wi-Fi is unavaila
 - Stores records in SQLite with a unique reading ID
 - Shows recent readings and latest values in a browser dashboard
 
+## Windows one-click demo
+
+Double-click `run_demo.bat`. It prepares a Python environment, starts the API, opens the dashboard, and sends ten simulated readings. Python 3.10 or newer must be installed.
+
 ## Start with Docker
 
 With Docker Compose installed, run:
