@@ -71,6 +71,7 @@ The default sample interval is one minute. Change `SAMPLE_INTERVAL_MS` in the fi
 ## Run the API checks
 
 ```bash
+pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 ```
 
