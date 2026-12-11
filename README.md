@@ -16,7 +16,6 @@ An ESP32 and DHT22 logger that records readings to flash while Wi-Fi is unavaila
 Use Python 3.10 or newer.
 
 ```bash
-cd sensor-outage-logger
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install -r requirements-project.txt
