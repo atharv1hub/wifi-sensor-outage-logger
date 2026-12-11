@@ -13,9 +13,10 @@
     .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}.card,.panel{background:#fff;border:1px solid #e0e5df;border-radius:16px;padding:20px}
     .label{font-size:13px;color:#73807c}.value{font-size:32px;letter-spacing:-.04em;margin-top:9px;font-weight:650}.unit{font-size:16px;color:#687470;font-weight:450}
     .panel{padding:0;overflow:hidden}.panel-head{padding:18px 20px;border-bottom:1px solid #edf0ec;display:flex;justify-content:space-between;align-items:center}
+    .charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px}.chart{background:#fff;border:1px solid #e0e5df;border-radius:16px;overflow:hidden}.chart canvas{display:block;width:100%;height:230px;padding:8px 12px 12px}.chart-note{color:#78827f;font-size:12px;padding:0 20px 15px}
     h2{font-size:17px;margin:0}button{border:1px solid #d9dfd9;background:#fff;border-radius:9px;padding:8px 12px;color:#34413e;cursor:pointer}
     .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{padding:13px 20px;border-bottom:1px solid #f0f2ef;white-space:nowrap}th{font-size:12px;color:#78827f;font-weight:550}tbody tr:last-child td{border-bottom:0}.empty{text-align:center;color:#78827f;padding:35px}
-    footer{color:#7a8581;font-size:12px;margin-top:14px}@media(max-width:650px){.shell{padding:28px 14px}.cards{grid-template-columns:1fr}.card{padding:16px}.value{font-size:28px}header{flex-direction:column}}
+    footer{color:#7a8581;font-size:12px;margin-top:14px}@media(max-width:700px){.charts{grid-template-columns:1fr}}@media(max-width:650px){.shell{padding:28px 14px}.cards{grid-template-columns:1fr}.card{padding:16px}.value{font-size:28px}header{flex-direction:column}}
   </style>
 </head>
 <body><main class="shell">
@@ -24,6 +25,10 @@
     <article class="card"><div class="label">Latest temperature</div><div class="value" id="temp">-- <span class="unit">°C</span></div></article>
     <article class="card"><div class="label">Latest humidity</div><div class="value" id="humidity">-- <span class="unit">%</span></div></article>
     <article class="card"><div class="label">Readings received</div><div class="value" id="count">0</div></article>
+  </section>
+  <section class="charts" aria-label="Sensor trends">
+    <article class="chart"><div class="panel-head"><h2>Temperature trend</h2></div><canvas id="temp-chart" role="img" aria-label="Temperature readings over time"></canvas><p class="chart-note">Last 100 readings · °C</p></article>
+    <article class="chart"><div class="panel-head"><h2>Humidity trend</h2></div><canvas id="humidity-chart" role="img" aria-label="Humidity readings over time"></canvas><p class="chart-note">Last 100 readings · % relative humidity</p></article>
   </section>
   <section class="panel"><div class="panel-head"><h2>Recent readings</h2><button id="refresh">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Recorded at</th><th>Device</th><th>Temperature</th><th>Humidity</th></tr></thead><tbody id="rows"><tr><td class="empty" colspan="4">Waiting for readings</td></tr></tbody></table></div></section>
   <footer>Readings are stored locally in the server’s SQLite database. Duplicate uploads are ignored.</footer>
@@ -39,9 +44,27 @@ async function refresh(){
     const latest=readings.at(-1);
     document.querySelector('#temp').innerHTML=latest?`${Number(latest.temperature_c).toFixed(1)} <span class="unit">°C</span>`:'-- <span class="unit">°C</span>';
     document.querySelector('#humidity').innerHTML=latest?.humidity_pct!=null?`${Number(latest.humidity_pct).toFixed(1)} <span class="unit">%</span>`:'-- <span class="unit">%</span>';
+    drawChart('temp-chart', readings, 'temperature_c', '#278664', '°C');
+    drawChart('humidity-chart', readings, 'humidity_pct', '#bb7840', '%');
     document.querySelector('#rows').innerHTML=readings.length?readings.slice().reverse().map(r=>`<tr><td>${escapeHtml(Number.isNaN(Date.parse(r.recorded_at)) ? r.recorded_at : new Date(r.recorded_at).toLocaleString())}</td><td>${escapeHtml(r.device_id)}</td><td>${fmt(r.temperature_c)}</td><td>${r.humidity_pct==null?'—':Number(r.humidity_pct).toFixed(1)+' %'}</td></tr>`).join(''):'<tr><td class="empty" colspan="4">Waiting for readings</td></tr>';
   }catch(e){state.textContent='Server unavailable';dot.classList.remove('ok')}
 }
+function drawChart(canvasId, readings, key, color, unit){
+  const canvas=document.getElementById(canvasId),width=canvas.clientWidth,height=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+  const points=readings.map((reading,index)=>({index,value:Number(reading[key]),time:reading.recorded_at})).filter(point=>Number.isFinite(point.value));
+  if(!points.length){ctx.fillStyle='#78827f';ctx.font='13px system-ui';ctx.fillText('Waiting for readings',18,36);return}
+  const left=48,right=width-12,top=14,bottom=height-34,values=points.map(point=>point.value);
+  let min=Math.min(...values),max=Math.max(...values);if(min===max){min-=1;max+=1}const pad=(max-min)*0.12;min-=pad;max+=pad;
+  ctx.font='11px system-ui';ctx.lineWidth=1;ctx.strokeStyle='#e9ede8';ctx.fillStyle='#78827f';
+  for(let tick=0;tick<=4;tick++){const y=top+(bottom-top)*tick/4,value=max-(max-min)*tick/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillText(value.toFixed(1)+unit,4,y+4)}
+  const xFor=index=>points.length===1?(left+right)/2:left+(right-left)*index/(points.length-1);
+  const yFor=value=>bottom-(value-min)/(max-min)*(bottom-top);
+  ctx.beginPath();points.forEach((point,index)=>index===0?ctx.moveTo(xFor(index),yFor(point.value)):ctx.lineTo(xFor(index),yFor(point.value)));ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+  ctx.fillStyle=color;points.forEach((point,index)=>{if(points.length<20||index===0||index===points.length-1){ctx.beginPath();ctx.arc(xFor(index),yFor(point.value),3,0,Math.PI*2);ctx.fill()}});
+  ctx.fillStyle='#78827f';const first=new Date(points[0].time),last=new Date(points[points.length-1].time);ctx.fillText(Number.isNaN(first.getTime())?'Start':first.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),left,bottom+21);const label=Number.isNaN(last.getTime())?'Latest':last.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});ctx.fillText(label,Math.max(left,right-ctx.measureText(label).width),bottom+21);
+}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-document.querySelector('#refresh').addEventListener('click',refresh);refresh();setInterval(refresh,10000);
+window.addEventListener('resize',refresh);document.querySelector('#refresh').addEventListener('click',refresh);refresh();setInterval(refresh,10000);
 </script></body></html>
