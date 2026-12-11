@@ -24,6 +24,16 @@ uvicorn server_api:app --host 0.0.0.0 --port 8000
 
 Open `http://localhost:8000`. To connect an ESP32 over your local Wi-Fi, set `API_URL` in the firmware to the computer's LAN address, for example `http://192.168.1.10:8000/api/readings/batch`. The ESP32 and server need to be on a network that allows devices to reach one another.
 
+## Demo without the hardware
+
+Start the API using the steps above, then open a second terminal in the project folder and run:
+
+```bash
+python simulate_sensor.py --count 10 --interval 1
+```
+
+The simulator posts ten sample readings to the same API route used by the ESP32. Open the dashboard and refresh to see them. Use `--url` to point the simulator at a different server, or `--seed 42` to generate repeatable values.
+
 ## Wire the sensor
 
 For a DHT22 module, connect VCC to 3V3, GND to GND, and DATA to GPIO 4. Bare DHT22 sensors also need a 10 kΩ pull-up resistor from DATA to 3V3. Check the pin labels on your sensor module before powering it.
