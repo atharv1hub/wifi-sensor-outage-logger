@@ -19,8 +19,8 @@ Use Python 3.10 or newer.
 cd sensor-outage-logger
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-pip install -r requirements.txt
-uvicorn app:app --app-dir server --host 0.0.0.0 --port 8000
+pip install -r requirements-project.txt
+uvicorn server_api:app --host 0.0.0.0 --port 8000
 ```
 
 Open `http://localhost:8000`. To connect an ESP32 over your local Wi-Fi, set `API_URL` in the firmware to the computer's LAN address, for example `http://192.168.1.10:8000/api/readings/batch`. The ESP32 and server need to be on a network that allows devices to reach one another.
@@ -33,7 +33,7 @@ For a DHT22 module, connect VCC to 3V3, GND to GND, and DATA to GPIO 4. Bare DHT
 
 1. Install Arduino IDE and the ESP32 board support package.
 2. Install the `DHT sensor library` by Adafruit and its `Adafruit Unified Sensor` dependency.
-3. Open `firmware/esp32_sensor_logger/esp32_sensor_logger.ino`.
+3. Open `esp32_sensor_logger.ino`.
 4. Set `WIFI_SSID`, `WIFI_PASSWORD`, and `API_URL` near the top of the sketch.
 5. Select your ESP32 board and port, then upload.
 6. Open Serial Monitor at 115200 baud and check that readings are being saved and uploaded.
@@ -55,7 +55,7 @@ The default sample interval is one minute. Change `SAMPLE_INTERVAL_MS` in the fi
 - `GET /api/readings?limit=100` returns recent records.
 - `POST /api/readings/batch` accepts `{"readings": [...]}` with up to 100 records.
 
-The SQLite file is created at `server/readings.sqlite3`. Set `LOGGER_DB` to choose another path.
+The SQLite file is created beside `server_api.py` as `readings.sqlite3`. Set `LOGGER_DB` to choose another path.
 
 ## Known prototype limits
 
